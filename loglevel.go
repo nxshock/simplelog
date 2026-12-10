@@ -47,3 +47,11 @@ func (l *LogLevel) UnmarshalText(text []byte) error {
 func (l *LogLevel) MarshalText() (text []byte, err error) {
 	return []byte(logLevelToString[LogLevel(*l)]), nil
 }
+
+func (l *LogLevel) UnmarshalUno(text []byte) error {
+	return l.UnmarshalText(text)
+}
+
+func (l *LogLevel) MarshalUno() (text []byte, err error) {
+	return l.MarshalText()
+}
