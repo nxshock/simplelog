@@ -26,19 +26,29 @@ var (
 	defaultProgressStyle = color.New(color.FgHiBlack).SprintFunc()
 
 	defaultPrintProgressFunc = func(l *Logger) {
+		if estimated := l.Progresses.Estimated(); estimated > 0 {
+			if tc := l.Progresses.ActiveTaskCount(); tc > 1 {
+				l.Progressf("[%2d%%] %s / %s (%d), %s",
+					l.Progresses.Percent(),
+					shortify(l.Progresses.Elapsed()),
+					shortify(estimated),
+					tc,
+					l.Progresses.Remaining().LastPeriod().Truncate(time.Second))
+			} else {
+				l.Progressf("[%2d%%] %s / %s, %s",
+					l.Progresses.Percent(),
+					shortify(l.Progresses.Elapsed()),
+					shortify(estimated),
+					l.Progresses.Remaining().LastPeriod().Truncate(time.Second))
+			}
+		}
+
 		if tc := l.Progresses.ActiveTaskCount(); tc > 1 {
-			l.Progressf("[%2d%%] %s / %s (%d), %s",
-				l.Progresses.Percent(),
+			l.Progressf("%s (%d)",
 				shortify(l.Progresses.Elapsed()),
-				shortify(l.Progresses.Estimated()),
-				tc,
-				l.Progresses.Remaining().LastPeriod().Truncate(time.Second))
+				l.Progresses.ActiveTaskCount())
 		} else {
-			l.Progressf("[%2d%%] %s / %s, %s",
-				l.Progresses.Percent(),
-				shortify(l.Progresses.Elapsed()),
-				shortify(l.Progresses.Estimated()),
-				l.Progresses.Remaining().LastPeriod().Truncate(time.Second))
+			l.Progressf("%s", shortify(l.Progresses.Elapsed()))
 		}
 	}
 )

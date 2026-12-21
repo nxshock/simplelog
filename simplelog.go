@@ -313,7 +313,7 @@ func (l *Logger) p(logLevel LogLevel, s string) (n int, err error) {
 	return l.Writer.Write([]byte(str))
 }
 
-func (l *Logger) StartProgress(estimated uint) *ProgressItem {
+func (l *Logger) NewProgress(estimated uint) *ProgressItem {
 	p := l.newProgress(estimated)
 
 	l.Progresses.mu.Lock()
