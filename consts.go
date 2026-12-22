@@ -58,8 +58,8 @@ var (
 
 	defaultPrintProgressFunc = func(l *Logger) {
 		msg := defaultProgressMessage(l)
-
-		w := l.TerminalWidth() - len(l.TimeFormat) - len(msg) - 2
+		termWidth := l.TerminalWidth()
+		w := termWidth - len(l.TimeFormat) - len(msg) - 2
 
 		percent := l.Progresses.Percent()
 
@@ -69,21 +69,25 @@ var (
 			return
 		}
 
+		if w > termWidth/2 {
+			w = termWidth / 2
+		}
+
 		fill := int(uint(w) * percent / 100)
 
-		s := []rune(strings.Repeat(string(rune(0xee04)), fill) + strings.Repeat(string(rune(0xee01)), w-fill))
-		if s[0] == 0xee01 {
-			s[0] = 0xee00
+		progressBar := []rune(strings.Repeat(string(rune(0xee04)), fill) + strings.Repeat(string(rune(0xee01)), w-fill))
+		if progressBar[0] == 0xee01 {
+			progressBar[0] = 0xee00
 		} else {
-			s[0] = 0xee03
+			progressBar[0] = 0xee03
 		}
 
-		if s[len(s)-1] == 0xee01 {
-			s[len(s)-1] = 0xee02
+		if progressBar[len(progressBar)-1] == 0xee01 {
+			progressBar[len(progressBar)-1] = 0xee02
 		} else {
-			s[len(s)-1] = 0xee05
+			progressBar[len(progressBar)-1] = 0xee05
 		}
 
-		l.Progress(msg + " " + string(s))
+		l.Progress(msg + strings.Repeat(" ", termWidth-w-len(msg)-len(l.TimeFormat)-1) + string(progressBar))
 	}
 )
