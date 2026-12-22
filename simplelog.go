@@ -107,8 +107,8 @@ func levelSymbol(logLevel LogLevel) string {
 	return "???"
 }
 
-// getWidth returns current terminal width.
-func (l *Logger) getWidth() int {
+// TerminalWidth returns current terminal width.
+func (l *Logger) TerminalWidth() int {
 	if !l.isTerminal {
 		return 0
 	}
@@ -276,7 +276,7 @@ func (l *Logger) p(logLevel LogLevel, s string) (n int, err error) {
 
 	if l.isTerminal {
 		if logLevel == LogLevelProgress {
-			msg.fit(l.getWidth(), l.TrimMarker)
+			msg.fit(l.TerminalWidth(), l.TrimMarker)
 		}
 
 		if msg.TimeStamp != "" && !l.DisableColor {
@@ -296,7 +296,7 @@ func (l *Logger) p(logLevel LogLevel, s string) (n int, err error) {
 	w := lipgloss.Width(str)
 
 	if l.isTerminal && w < l.lastProgressLineWidth {
-		str += strings.Repeat(" ", max(min(l.lastProgressLineWidth-w, l.getWidth()-w), 0))
+		str += strings.Repeat(" ", max(min(l.lastProgressLineWidth-w, l.TerminalWidth()-w), 0))
 		l.lastProgressLineWidth = 0
 	}
 

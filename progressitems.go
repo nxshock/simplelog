@@ -16,12 +16,10 @@ type ProgressItem struct {
 	until     time.Time
 }
 
-// NewTimeCalc returns new time calculator with `estimated` tasks count.
 func (l *Logger) newProgress(estimated uint) *ProgressItem {
 	return l.newProgressCustom(estimated, DEFAULT_PERIOD_DURATION)
 }
 
-// NewTimeCalcCustom returns new time calculator with `estimated` tasks count and `periodSize` size of periods.
 func (l *Logger) newProgressCustom(estimated uint, periodSize time.Duration) *ProgressItem {
 	now := time.Now()
 
