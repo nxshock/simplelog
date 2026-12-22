@@ -54,22 +54,22 @@ var (
 		return fmt.Sprintf("%s", shortify(l.Progresses.Elapsed()))
 	}
 
+	verticalProgressBarItems = []string{" ", string(rune(0x2581)), string(rune(0x2582)), string(rune(0x2583)), string(rune(0x2584)), string(rune(0x2585)), string(rune(0x2586)), string(rune(0x2587)), string(rune(0x2588))}
+
 	defaultPrintProgressFunc = func(l *Logger) {
 		msg := defaultProgressMessage(l)
 
 		w := l.TerminalWidth() - len(l.TimeFormat) - len(msg) - 2
 
-		if w < 3 {
-			l.Progress(msg)
+		percent := l.Progresses.Percent()
+
+		if w < 5 {
+			// use vertical progressbar
+			l.Progress(string(verticalProgressBarItems[int(percent)*(len(verticalProgressBarItems)-1)/100]) + " " + msg)
 			return
 		}
 
 		fill := 0
-
-		percent := l.Progresses.Percent()
-		if percent > 0 {
-			fill = int(uint(w) * percent / 100)
-		}
 
 		s := []rune(strings.Repeat(string(rune(0xee04)), fill) + strings.Repeat(string(rune(0xee01)), w-fill))
 		if s[0] == 0xee01 {
