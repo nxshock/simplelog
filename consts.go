@@ -30,11 +30,11 @@ var (
 	defaultProgressMessage = func(l *Logger) string {
 		if estimated := l.Progresses.Estimated(); estimated > 0 {
 			if tc := l.Progresses.ActiveTaskCount(); tc > 1 {
-				return fmt.Sprintf("[%2d%%] %s / %s (%d), %s",
+				return fmt.Sprintf("[%2d%%] %s / %s (%s), %s",
 					l.Progresses.Percent(),
 					shortify(l.Progresses.Elapsed()),
 					shortify(estimated),
-					tc,
+					shortify(tc),
 					l.Progresses.Remaining().LastPeriod().Truncate(time.Second))
 			} else {
 				return fmt.Sprintf("[%2d%%] %s / %s, %s",
