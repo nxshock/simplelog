@@ -230,6 +230,22 @@ func (l *Logger) Print(logLevel LogLevel, a ...any) (n int, err error) {
 	return l.p(logLevel, fmt.Sprint(a...))
 }
 
+func (l *Logger) Progress(a ...any) (n int, err error) {
+	if !l.isTerminal {
+		return 0, nil
+	}
+
+	return l.p(LogLevelProgress, fmt.Sprint(a...))
+}
+
+func (l *Logger) Progressln(a ...any) (n int, err error) {
+	if !l.isTerminal {
+		return 0, nil
+	}
+
+	return l.p(LogLevelProgress, fmt.Sprintln(a...))
+}
+
 func (l *Logger) Progressf(format string, a ...any) (n int, err error) {
 	if !l.isTerminal {
 		return 0, nil
