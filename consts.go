@@ -84,6 +84,6 @@ var (
 			s[len(s)-1] = 0xee05
 		}
 
-		l.Progress(string(s) + " " + msg)
+		l.Progress(msg + " " + string(s))
 	}
 )
