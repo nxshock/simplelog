@@ -65,11 +65,11 @@ var (
 
 		if w < 5 {
 			// use vertical progressbar
-			l.Progress(string(verticalProgressBarItems[int(percent)*(len(verticalProgressBarItems)-1)/100]) + " " + msg)
+			l.Progress(verticalProgressBarItems[int(percent)*(len(verticalProgressBarItems)-1)/100] + " " + msg)
 			return
 		}
 
-		fill := 0
+		fill := int(uint(w) * percent / 100)
 
 		s := []rune(strings.Repeat(string(rune(0xee04)), fill) + strings.Repeat(string(rune(0xee01)), w-fill))
 		if s[0] == 0xee01 {
