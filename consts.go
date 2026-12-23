@@ -61,7 +61,7 @@ var (
 		termWidth := l.TerminalWidth()
 		w := termWidth - len(l.TimeFormat) - len(msg) - 2
 
-		percent := l.Progresses.Percent()
+		percent := min(l.Progresses.Percent(), 100) // prevent progress overflow
 
 		if w < 5 {
 			// use vertical progressbar
