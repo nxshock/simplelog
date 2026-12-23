@@ -58,7 +58,7 @@ func (p *Progress) Until() *UntilCalculator {
 }
 
 func (p *Progress) Percent() uint {
-	if p.Estimated() <= 0 {
+	if p.Estimated() == 0 {
 		return 100
 	}
 

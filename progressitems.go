@@ -16,11 +16,7 @@ type ProgressItem struct {
 	until     time.Time
 }
 
-func (l *Logger) newProgress(estimated uint) *ProgressItem {
-	return l.newProgressCustom(estimated, DEFAULT_PERIOD_DURATION)
-}
-
-func (l *Logger) newProgressCustom(estimated uint, periodSize time.Duration) *ProgressItem {
+func (l *Logger) newProgress(estimated uint, periodSize time.Duration) *ProgressItem {
 	now := time.Now()
 
 	t := &ProgressItem{
@@ -50,14 +46,19 @@ func (p *ProgressItem) tick(t time.Time, change uint) {
 	lastPeriod.processed += change
 	lastPeriod.endTime = t
 
+	needRecalcUntil := false
+
 	if t.Sub(lastPeriod.startTime) > p.periodSize {
+		needRecalcUntil = true
 		p.periods = append(p.periods, &Period{startTime: t, endTime: t, processed: 0})
 	}
 
-	if p.elapsed < p.estimated {
-		p.until = t.Add(time.Second * time.Duration(float64(p.estimated-p.elapsed)/p.lastCompletePeriod().speed()))
-	} else {
-		p.until = time.Now()
+	if needRecalcUntil || len(p.periods) == 1 {
+		if p.elapsed < p.estimated {
+			p.until = t.Add(time.Second * time.Duration(float64(p.estimated-p.elapsed)/p.lastCompletePeriod().speed()))
+		} else {
+			p.until = time.Now()
+		}
 	}
 }
 

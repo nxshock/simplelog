@@ -12,7 +12,7 @@ func newUntilCalculator(calculator *Progress) *UntilCalculator {
 
 // Average returns remaining time based on average speed
 func (u *UntilCalculator) Average() time.Time {
-	if u.calculator.Estimated() <= 0 {
+	if u.calculator.Estimated() == 0 {
 		return time.Now()
 	}
 
@@ -21,7 +21,7 @@ func (u *UntilCalculator) Average() time.Time {
 
 // Average returns remaining time based on last complete speed
 func (u *UntilCalculator) LastPeriod() time.Time {
-	if u.calculator.Estimated() <= 0 || u.calculator.Elapsed() >= u.calculator.Estimated() {
+	if u.calculator.Estimated() == 0 || u.calculator.Elapsed() >= u.calculator.Estimated() {
 		return time.Now()
 	}
 

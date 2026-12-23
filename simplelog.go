@@ -329,8 +329,24 @@ func (l *Logger) p(logLevel LogLevel, s string) (n int, err error) {
 	return l.Writer.Write([]byte(str))
 }
 
+// NewProgress returns new progress counter with specified `estimated` value.
 func (l *Logger) NewProgress(estimated uint) *ProgressItem {
-	p := l.newProgress(estimated)
+	p := l.newProgress(estimated, DEFAULT_PERIOD_DURATION)
+
+	l.Progresses.mu.Lock()
+	l.Progresses.ProgressItems[p] = struct{}{}
+	l.Progresses.mu.Unlock()
+
+	l.Progresses.mu.RLock()
+	l.PrintProgressFunc(l)
+	l.Progresses.mu.RUnlock()
+
+	return p
+}
+
+// NewProgress returns new progress counter with specified `estimated` value and custom period of until calculation.
+func (l *Logger) NewProgressWithPeriodSize(estimated uint, periodSize time.Duration) *ProgressItem {
+	p := l.newProgress(estimated, periodSize)
 
 	l.Progresses.mu.Lock()
 	l.Progresses.ProgressItems[p] = struct{}{}
