@@ -18,7 +18,7 @@ log.Fatal("unacceptable")
 // Progress message
 estimated := uint(100)
 
-progress := log.StartProgress(estimated) // start progress
+progress := log.NewProgress(estimated) // start progress
 for i:=0;i<100;i++ {
     progress.IncrementProgress(1) // incremeting progress will trigger updating of progress indicator
 }

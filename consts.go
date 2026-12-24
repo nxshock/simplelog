@@ -27,21 +27,19 @@ var (
 	defaultFatalStyle    = color.New(color.FgRed).SprintFunc()
 	defaultProgressStyle = color.New(color.FgHiBlack).SprintFunc()
 
+	defaultMaxProgressUpdatePeriod = time.Second
+
 	defaultProgressMessage = func(l *Logger) string {
 		if estimated := l.Progresses.Estimated(); estimated > 0 {
 			if tc := l.Progresses.ActiveTaskCount(); tc > 1 {
-				return fmt.Sprintf("[%2d%%] %s / %s (%s), %s",
-					l.Progresses.Percent(),
+				return fmt.Sprintf("%s / %s (%s)",
 					shortify(l.Progresses.Elapsed()),
 					shortify(estimated),
-					shortify(tc),
-					l.Progresses.Remaining().LastPeriod().Truncate(time.Second))
+					shortify(tc))
 			} else {
-				return fmt.Sprintf("[%2d%%] %s / %s, %s",
-					l.Progresses.Percent(),
+				return fmt.Sprintf("%s / %s",
 					shortify(l.Progresses.Elapsed()),
-					shortify(estimated),
-					l.Progresses.Remaining().LastPeriod().Truncate(time.Second))
+					shortify(estimated))
 			}
 		}
 
@@ -59,21 +57,24 @@ var (
 	defaultPrintProgressFunc = func(l *Logger) {
 		msg := defaultProgressMessage(l)
 		termWidth := l.TerminalWidth()
-		w := termWidth - len(l.TimeFormat) - len(msg) - 2
 
-		percent := min(l.Progresses.Percent(), 100) // prevent progress overflow
+		percent := l.Progresses.Percent()
+		percentLimited := min(percent, 100) // prevent progress overflow
+		percentStr := fmt.Sprintf(" %2d%%", percent)
+		timeLeftStr := l.Progresses.Remaining().LastPeriod().Truncate(time.Second).String() + " "
+		w := termWidth - len(l.TimeFormat) - len(msg) - len(percentStr) - len(timeLeftStr) - 2
 
 		if w < 5 {
 			// use vertical progressbar
-			l.Progress(verticalProgressBarItems[int(percent)*(len(verticalProgressBarItems)-1)/100] + " " + msg)
+			l.Progress(verticalProgressBarItems[int(percentLimited)*(len(verticalProgressBarItems)-1)/100] + " " + msg)
 			return
 		}
 
-		if w > termWidth/2 {
-			w = termWidth / 2
+		if w+len(percentStr) > termWidth/2 {
+			w = termWidth/2 - len(percentStr)
 		}
 
-		fill := int(uint(w) * percent / 100)
+		fill := int(uint(w) * percentLimited / 100)
 
 		progressBar := []rune(strings.Repeat(string(rune(0xee04)), fill) + strings.Repeat(string(rune(0xee01)), w-fill))
 		if progressBar[0] == 0xee01 {
@@ -88,6 +89,6 @@ var (
 			progressBar[len(progressBar)-1] = 0xee05
 		}
 
-		l.Progress(msg + strings.Repeat(" ", termWidth-w-len(msg)-len(l.TimeFormat)-1) + string(progressBar))
+		l.Progress(msg + strings.Repeat(" ", termWidth-w-len(msg)-len(l.TimeFormat)-len(percentStr)-len(timeLeftStr)-1) + timeLeftStr + string(progressBar) + percentStr)
 	}
 )

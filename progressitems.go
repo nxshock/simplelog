@@ -60,6 +60,8 @@ func (p *ProgressItem) tick(t time.Time, change uint) {
 			p.until = time.Now()
 		}
 	}
+
+	p.logger.progressTickChan <- struct{}{}
 }
 
 // IncrementProgress adds `delta“, to the task counter.
@@ -69,18 +71,6 @@ func (p *ProgressItem) IncrementProgress(delta uint) {
 	p.logger.Progresses.mu.Lock()
 	p.tick(now, delta)
 	p.logger.Progresses.mu.Unlock()
-
-	// Skip progress calculation if progress message will not be displayed
-	p.logger.Progresses.mu.RLock()
-	if p.logger.MinProgressUpdatePeriod > 0 && time.Since(p.logger.lastProgressUpdateTime) < p.logger.MinProgressUpdatePeriod {
-		p.logger.Progresses.mu.RUnlock()
-		return
-	}
-	p.logger.Progresses.mu.RUnlock()
-
-	p.logger.Progresses.mu.RLock()
-	p.logger.PrintProgressFunc(p.logger)
-	p.logger.Progresses.mu.RUnlock()
 }
 
 func (p *ProgressItem) Percent() uint {
@@ -99,6 +89,8 @@ func (p *ProgressItem) Finish() {
 	p.logger.Progresses.mu.RLock()
 	p.logger.PrintProgressFunc(p.logger)
 	p.logger.Progresses.mu.RUnlock()
+
+	p.logger.finishChan <- struct{}{}
 }
 
 func (p *ProgressItem) Periods(count uint) []*Period { return p.periods }
