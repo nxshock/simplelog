@@ -271,6 +271,14 @@ func (l *Logger) Println(logLevel LogLevel, a ...any) (n int, err error) {
 	return l.p(logLevel, s[:len(s)-1])
 }
 
+func (l *Logger) clear() (n int, err error) {
+	if !l.isTerminal {
+		return 0, nil
+	}
+
+	return l.Writer.Write([]byte(strings.Repeat(" ", l.TerminalWidth()) + "\r"))
+}
+
 func (l *Logger) p(logLevel LogLevel, s string) (n int, err error) {
 	timeStamp := time.Now()
 
@@ -373,7 +381,9 @@ func (l *Logger) NewProgressWithPeriodSize(estimated uint, periodSize time.Durat
 					l.printProgress()
 				case <-l.finishChan:
 					l.mu.Lock()
-					if l.Progresses.ActiveTaskCount() == 0 {
+					tc := l.Progresses.ActiveTaskCount()
+					if tc == 0 {
+						l.clear()
 						ticker.Stop()
 						close(l.progressTickChan)
 						close(l.finishChan)
