@@ -383,6 +383,7 @@ func (l *Logger) NewProgressWithPeriodSize(estimated uint, periodSize time.Durat
 					l.mu.Lock()
 					tc := l.Progresses.ActiveTaskCount()
 					if tc == 0 {
+						defer l.mu.Unlock()
 						l.clear()
 						ticker.Stop()
 						close(l.progressTickChan)
