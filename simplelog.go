@@ -155,9 +155,7 @@ func (l *Logger) Error(a ...any) (n int, err error) {
 }
 
 func (l *Logger) Fatal(a ...any) {
-	l.mu.Lock()
 	l.Print(LogLevelFatal, a...)
-	l.mu.Unlock()
 
 	os.Exit(1)
 }
