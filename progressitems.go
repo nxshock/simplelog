@@ -2,10 +2,14 @@ package simplelog
 
 import (
 	"time"
+
+	"github.com/fatih/color"
 )
 
 type ProgressItem struct {
-	logger *Logger
+	progress *Progress
+
+	title string
 
 	periods []*Period
 
@@ -16,11 +20,12 @@ type ProgressItem struct {
 	until     time.Time
 }
 
-func (l *Logger) newProgress(estimated uint, periodSize time.Duration) *ProgressItem {
+func (l *Logger) newProgress(title string, estimated uint, periodSize time.Duration) *ProgressItem {
 	now := time.Now()
 
 	t := &ProgressItem{
-		logger:     l,
+		progress:   l.Progresses,
+		title:      title,
 		estimated:  estimated,
 		periodSize: periodSize,
 		periods: []*Period{{
@@ -40,6 +45,7 @@ func (p *ProgressItem) lastCompletePeriod() *Period {
 }
 
 func (p *ProgressItem) tick(t time.Time, change uint) {
+	p.progress.mu.Lock()
 	p.elapsed += change
 
 	lastPeriod := p.periods[len(p.periods)-1]
@@ -60,17 +66,18 @@ func (p *ProgressItem) tick(t time.Time, change uint) {
 			p.until = time.Now()
 		}
 	}
+	p.progress.mu.Unlock()
 
-	p.logger.progressTickChan <- struct{}{}
+	p.progress.tickChan <- struct{}{}
 }
 
 // IncrementProgress adds `delta“, to the task counter.
 func (p *ProgressItem) IncrementProgress(delta uint) {
 	now := time.Now()
 
-	p.logger.Progresses.mu.Lock()
+	//p.progress.mu.Lock()
 	p.tick(now, delta)
-	p.logger.Progresses.mu.Unlock()
+	//p.progress.mu.Unlock()
 }
 
 func (p *ProgressItem) Percent() uint {
@@ -81,16 +88,12 @@ func (p *ProgressItem) Percent() uint {
 	return p.elapsed * 100 / p.estimated
 }
 
-func (p *ProgressItem) Finish() {
-	p.logger.Progresses.mu.Lock()
-	delete(p.logger.Progresses.ProgressItems, p)
-	p.logger.Progresses.mu.Unlock()
+func (p *ProgressItem) Finish(msg string) {
+	p.progress.mu.Lock()
+	delete(p.progress.ProgressItems, p)
+	p.progress.mu.Unlock()
 
-	p.logger.Progresses.mu.RLock()
-	p.logger.PrintProgressFunc(p.logger)
-	p.logger.Progresses.mu.RUnlock()
-
-	p.logger.finishChan <- struct{}{}
+	p.progress.logger.Info(color.New(color.FgGreen).Sprint("🗸") + " " + msg)
 }
 
 func (p *ProgressItem) Periods(count uint) []*Period { return p.periods }

@@ -52,11 +52,7 @@ type Logger struct {
 	lastProgressUpdateTime time.Time
 
 	Progresses        *Progress
-	PrintProgressFunc func(*Logger)
-
-	progressTickChan chan struct{}
-	finishChan       chan struct{}
-	lastProgressMsg  string
+	PrintProgressFunc func(log *Logger)
 
 	// mutex to prevent race conditions
 	mu *sync.Mutex
@@ -65,15 +61,19 @@ type Logger struct {
 // NewLogger returns new logger which writes messages to `w`.
 func NewLogger(w io.Writer) *Logger {
 	logger := &Logger{
-		Writer:                  w,
-		TimeStampStyle:          defaultTimestampStyle,
-		Styles:                  make(map[LogLevel]func(a ...any) string),
-		Level:                   defaulLogLevel,
-		TrimMarker:              defaultTrimMarker,
-		Progresses:              &Progress{ProgressItems: make(map[*ProgressItem]struct{})},
+		Writer:         w,
+		TimeStampStyle: defaultTimestampStyle,
+		Styles:         make(map[LogLevel]func(a ...any) string),
+		Level:          defaulLogLevel,
+		TrimMarker:     defaultTrimMarker,
+		Progresses: &Progress{
+			ProgressItems: make(map[*ProgressItem]struct{}),
+			spinnerChars:  []rune{rune(0xee06), rune(0xee07), rune(0xee08), rune(0xee09), rune(0xee0a), rune(0xee0b)}},
 		PrintProgressFunc:       defaultPrintProgressFunc,
 		MaxProgressUpdatePeriod: defaultMaxProgressUpdatePeriod,
 		mu:                      new(sync.Mutex)}
+
+	logger.Progresses.logger = logger
 
 	logger.Styles[LogLevelTrace] = defaultTraceStyle
 	logger.Styles[LogLevelDebug] = defaultDebugStyle
@@ -216,6 +216,16 @@ func (l *Logger) Fatalf(format string, a ...any) {
 	os.Exit(1)
 }
 
+func (l *Logger) NewProcess(title string, f func(p *ProgressItem)) {
+	l.NewProcessEstimated(title, 0, f)
+}
+
+func (l *Logger) NewProcessEstimated(title string, estimated uint, f func(p *ProgressItem)) {
+	p := l.NewProgress(title, estimated)
+	f(p)
+	p.Finish(title)
+}
+
 func (l *Logger) timestamp(t time.Time) string {
 	if l.TimeFormat == "" {
 		return ""
@@ -356,56 +366,36 @@ func (l *Logger) printProgress() {
 }
 
 // NewProgress returns new progress counter with specified `estimated` value.
-func (l *Logger) NewProgress(estimated uint) *ProgressItem {
-	return l.NewProgressWithPeriodSize(estimated, DEFAULT_PERIOD_DURATION)
+func (l *Logger) NewProgress(title string, estimated uint) *ProgressItem {
+	return l.NewProgressWithPeriodSize(title, estimated, DEFAULT_PERIOD_DURATION)
 }
 
 // NewProgress returns new progress counter with specified `estimated` value and custom period of until calculation.
-func (l *Logger) NewProgressWithPeriodSize(estimated uint, periodSize time.Duration) *ProgressItem {
-	l.mu.Lock()
-	if l.progressTickChan == nil {
-		l.progressTickChan = make(chan struct{})
-		l.finishChan = make(chan struct{})
+func (l *Logger) NewProgressWithPeriodSize(title string, estimated uint, periodSize time.Duration) *ProgressItem {
+	l.Progresses.mu.Lock()
+	defer l.Progresses.mu.Unlock()
+
+	if l.Progresses.tickChan == nil {
+		l.Progresses.tickChan = make(chan struct{})
 
 		go func() {
 			ticker := time.NewTicker(l.MaxProgressUpdatePeriod)
 
 			for {
 				select {
-				case <-l.progressTickChan:
+				case <-l.Progresses.tickChan:
 					l.printProgress()
 					ticker.Reset(l.MaxProgressUpdatePeriod)
 				case <-ticker.C:
 					l.printProgress()
-				case <-l.finishChan:
-					l.mu.Lock()
-					tc := l.Progresses.ActiveTaskCount()
-					if tc == 0 {
-						defer l.mu.Unlock()
-						l.clear()
-						ticker.Stop()
-						close(l.progressTickChan)
-						close(l.finishChan)
-						l.progressTickChan = nil
-						l.finishChan = nil
-						return
-					}
-					l.mu.Unlock()
 				}
 			}
 		}()
 	}
-	l.mu.Unlock()
 
-	p := l.newProgress(estimated, periodSize)
+	p := l.newProgress(title, estimated, periodSize)
 
-	l.Progresses.mu.Lock()
 	l.Progresses.ProgressItems[p] = struct{}{}
-	l.Progresses.mu.Unlock()
-
-	l.Progresses.mu.RLock()
-	l.PrintProgressFunc(l)
-	l.Progresses.mu.RUnlock()
 
 	return p
 }
