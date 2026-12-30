@@ -93,7 +93,13 @@ func (p *ProgressItem) Finish(msg string) {
 	delete(p.progress.ProgressItems, p)
 	p.progress.mu.Unlock()
 
-	p.progress.logger.Info(color.New(color.FgGreen).Sprint("🗸") + " " + msg)
+	if msg != "" {
+		p.progress.logger.Info(color.New(color.FgGreen).Sprint("🗸") + " " + msg)
+	} else {
+		p.progress.logger.clear()
+	}
+
+	p.progress.finishChan <- struct{}{}
 }
 
 func (p *ProgressItem) Periods(count uint) []*Period { return p.periods }

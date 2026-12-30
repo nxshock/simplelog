@@ -63,6 +63,10 @@ var (
 	verticalProgressBarItems = []string{" ", string(rune(0x2581)), string(rune(0x2582)), string(rune(0x2583)), string(rune(0x2584)), string(rune(0x2585)), string(rune(0x2586)), string(rune(0x2587)), string(rune(0x2588))}
 
 	defaultPrintProgressFunc = func(l *Logger) {
+		if !l.isTerminal {
+			return
+		}
+
 		titles := make([]string, 0, len(l.Progresses.ProgressItems))
 		for v := range l.Progresses.ProgressItems {
 			titles = append(titles, v.title)
@@ -92,7 +96,9 @@ var (
 
 		if l.Progresses.estimated() == 0 {
 			if l.Progresses.elapsed() == 0 {
-				l.Progress(leftPart + "…")
+				if l.Progresses.ActiveTaskCount() > 0 { // TODO: if removed condition empty progress message sometimes displayed
+					l.Progress(leftPart + "…")
+				}
 			} else {
 				l.Progress(leftPart + "…")
 			}

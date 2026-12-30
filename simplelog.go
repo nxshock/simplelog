@@ -51,6 +51,8 @@ type Logger struct {
 	// Timestamp of last written progress message
 	lastProgressUpdateTime time.Time
 
+	ticker *time.Ticker
+
 	Progresses        *Progress
 	PrintProgressFunc func(log *Logger)
 
@@ -66,7 +68,10 @@ func NewLogger(w io.Writer) *Logger {
 		Styles:         make(map[LogLevel]func(a ...any) string),
 		Level:          defaulLogLevel,
 		TrimMarker:     defaultTrimMarker,
+		ticker:         time.NewTicker(defaultMaxProgressUpdatePeriod),
 		Progresses: &Progress{
+			tickChan:      make(chan struct{}),
+			finishChan:    make(chan struct{}),
 			ProgressItems: make(map[*ProgressItem]struct{}),
 			spinnerChars:  []rune{rune(0xee06), rune(0xee07), rune(0xee08), rune(0xee09), rune(0xee0a), rune(0xee0b)}},
 		PrintProgressFunc:       defaultPrintProgressFunc,
@@ -74,6 +79,23 @@ func NewLogger(w io.Writer) *Logger {
 		mu:                      new(sync.Mutex)}
 
 	logger.Progresses.logger = logger
+	logger.ticker.Stop()
+
+	go func() {
+		for {
+			select {
+			case <-logger.Progresses.tickChan:
+				logger.printProgress()
+				logger.ticker.Reset(logger.MaxProgressUpdatePeriod)
+			case <-logger.ticker.C:
+				logger.printProgress()
+			case <-logger.Progresses.finishChan:
+				if logger.Progresses.ActiveTaskCount() == 0 {
+					logger.ticker.Stop()
+				}
+			}
+		}
+	}()
 
 	logger.Styles[LogLevelTrace] = defaultTraceStyle
 	logger.Styles[LogLevelDebug] = defaultDebugStyle
@@ -222,6 +244,7 @@ func (l *Logger) NewProcess(title string, f func(p *ProgressItem)) {
 
 func (l *Logger) NewProcessEstimated(title string, estimated uint, f func(p *ProgressItem)) {
 	p := l.NewProgress(title, estimated)
+	l.Progresses.tickChan <- struct{}{}
 	f(p)
 	p.Finish(title)
 }
@@ -372,30 +395,11 @@ func (l *Logger) NewProgress(title string, estimated uint) *ProgressItem {
 
 // NewProgress returns new progress counter with specified `estimated` value and custom period of until calculation.
 func (l *Logger) NewProgressWithPeriodSize(title string, estimated uint, periodSize time.Duration) *ProgressItem {
-	l.Progresses.mu.Lock()
-	defer l.Progresses.mu.Unlock()
-
-	if l.Progresses.tickChan == nil {
-		l.Progresses.tickChan = make(chan struct{})
-
-		go func() {
-			ticker := time.NewTicker(l.MaxProgressUpdatePeriod)
-
-			for {
-				select {
-				case <-l.Progresses.tickChan:
-					l.printProgress()
-					ticker.Reset(l.MaxProgressUpdatePeriod)
-				case <-ticker.C:
-					l.printProgress()
-				}
-			}
-		}()
-	}
-
 	p := l.newProgress(title, estimated, periodSize)
 
+	l.Progresses.mu.Lock()
 	l.Progresses.ProgressItems[p] = struct{}{}
+	l.Progresses.mu.Unlock()
 
 	return p
 }

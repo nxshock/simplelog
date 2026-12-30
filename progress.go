@@ -12,6 +12,7 @@ type Progress struct {
 
 	tickChan        chan struct{}
 	lastProgressMsg string
+	finishChan      chan struct{}
 
 	spinnerChars []rune
 	spinnerIdx   int
